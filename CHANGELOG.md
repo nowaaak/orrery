@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.4
 
 - The sign-in uses a new Microsoft app registration, which is waiting for Mojang's review for Minecraft services
 
