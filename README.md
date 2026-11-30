@@ -16,7 +16,7 @@ Playing requires a Microsoft account that owns Minecraft: Java Edition.
 - Orrery has no offline accounts, no username-only profiles, no demo mode and no alternative authentication services. There is no development or testing switch that skips the sign-in.
 - Orrery uses its own Azure app registration, has no server of its own and sends account data only to Microsoft, Xbox Live and Minecraft services.
 
-Mojang has not yet approved Orrery's Azure app registration for Minecraft services. Until it is approved, the sign-in stops after the Microsoft step with a message that says so, and no game can be started.
+Orrery's Azure app registration is waiting for Mojang's review for Minecraft services. Until it is approved, the sign-in stops after the Microsoft step with a message that says so, and no game can be started.
 
 ## Features
 

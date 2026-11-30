@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The sign-in uses a new Microsoft app registration, which is waiting for Mojang's review for Minecraft services
+
 ## 0.5.3
 
 - Settings, accounts, instance settings and sync packs use the full width of the window instead of leaving an empty strip on the right
