@@ -18,8 +18,8 @@ To create a new key pair, run `npm run tauri signer generate -- -w <path>` and r
 1. Update the version in `package.json` and in `[workspace.package]` of `Cargo.toml`. `tauri.conf.json` reads the version from `package.json`.
 2. Add an entry to `CHANGELOG.md`.
 3. Commit, then tag and push: `git tag v0.2.0 && git push origin v0.2.0`.
-4. The `Release` workflow builds Windows (NSIS), macOS (Apple Silicon and Intel) and Linux (AppImage, deb) and creates a draft release with `latest.json`.
-5. Check the draft and publish it. Publishing starts the `Pages` workflow, which writes the installers of the new release into `site/downloads.json` for the download section of the website. The updater reads `releases/latest/download/latest.json`, so only published releases are offered.
+4. The `Release` workflow creates one draft release for the tag, then builds Windows (NSIS), macOS (Apple Silicon and Intel) and Linux (AppImage, deb) and uploads them together with `latest.json` to that draft. If a build job fails, rerun only the failed jobs. They upload to the same draft.
+5. Check the draft and publish it. `latest.json` must list `windows-x86_64`, `darwin-aarch64`, `darwin-x86_64` and `linux-x86_64`, because the build jobs update it one after another. Publishing starts the `Pages` workflow, which writes the installers of the new release into `site/downloads.json` for the download section of the website. The updater reads `releases/latest/download/latest.json`, so only published releases are offered.
 
 On Linux the auto updater only works with the AppImage.
 

@@ -30,8 +30,36 @@ jobs:
             src-tauri/resources/companion/companion.json
           if-no-files-found: error
 
-  build:
+  create-release:
     needs: companion
+    runs-on: ubuntu-24.04
+    outputs:
+      release_id: ${{ steps.release.outputs.id }}
+    steps:
+      - name: Create the draft release once
+        id: release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
+        run: |
+          existing=$(gh api "repos/$REPO/releases" --paginate --jq '.[] | select(.tag_name == env.TAG) | .id' | head -n 1)
+          if [ -n "$existing" ]; then
+            echo "id=$existing" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          cat > notes.md <<EOF
+          Orrery is an independent, open-source launcher for Minecraft: Java Edition. Playing requires a Microsoft account that owns Minecraft: Java Edition.
+
+          NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+
+          Changes in this version: https://github.com/$REPO/blob/$TAG/CHANGELOG.md
+          EOF
+          id=$(gh api "repos/$REPO/releases" -f tag_name="$TAG" -f name="Orrery $TAG" -F draft=true -F prerelease=false -F body=@notes.md --jq .id)
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: [companion, create-release]
     strategy:
       fail-fast: false
       matrix:
@@ -80,14 +108,5 @@ jobs:
           LAUNCHER_REPOSITORY_URL: https://github.com/${{ github.repository }}
           CURSEFORGE_API_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
         with:
-          tagName: ${{ github.ref_name }}
-          releaseName: Orrery ${{ github.ref_name }}
-          releaseBody: |
-            Orrery is an independent, open-source launcher for Minecraft: Java Edition. Playing requires a Microsoft account that owns Minecraft: Java Edition.
-
-            NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
-
-            Changes in this version: https://github.com/nowaaak/orrery/blob/${{ github.ref_name }}/CHANGELOG.md
-          releaseDraft: true
-          prerelease: false
+          releaseId: ${{ needs.create-release.outputs.release_id }}
           args: ${{ matrix.args }}
