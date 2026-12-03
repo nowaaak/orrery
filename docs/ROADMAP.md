@@ -71,7 +71,7 @@
 ## Open items
 
 - macOS and Linux have only been verified through CI builds, not by starting the game
-- Microsoft login has been tested on Windows against the real services up to Xbox Live and XSTS. Mojang approved the Azure app in December 2026, so the Minecraft login step still has to be tested against the real services
+- Mojang approved the Azure app in December 2026. A real sign-in on Windows with 0.5.4 went through the whole chain up to the entitlement check and the profile. A game start, skin upload, cape selection and joining a server still have to be tried with the real services
 - Import from the Modrinth App, CurseForge, ATLauncher, GDLauncher and the official launcher is only tested with fixtures built from their source code, not with real exports. Forge, NeoForge and Legacy Fabric instances from other launchers are only covered by these fixtures
 - Log sharing has only been tested against a mock of the mclo.gs API, no real upload yet
 - Feral GameMode, MangoHud and PRIME offload need a check on a Linux machine
