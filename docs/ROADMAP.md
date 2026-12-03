@@ -1,37 +1,37 @@
 # Roadmap
 
-| Milestone | Scope                                                                                              | Status                             |
-| --------- | -------------------------------------------------------------------------------------------------- | ---------------------------------- |
-| M0        | Workspace, error handling, paths, storage, task system, CI                                         | Done                               |
-| M1        | Vanilla install and launch for releases and snapshots from 1.8, Java runtimes                      | Done                               |
-| M2        | Account switcher, local skins                                                                      | Done, no offline accounts          |
-| M3        | Microsoft login in the browser or with a code, keyring storage, automatic refresh                  | Done                               |
-| M4        | Fabric through the Fabric Meta API                                                                 | Done                               |
-| M5        | Instance management (create, edit, duplicate, delete, open folder, repair)                         | Done                               |
-| M6        | Modrinth search and per-instance installation with dependencies                                    | Done                               |
-| M7        | Signed auto updates and GitHub release pipeline                                                    | Done                               |
-| M8        | Logo, space theme, memory recommendation, crash detection, playtime, mod updates, folder shortcuts | Done                               |
-| M9        | Quilt, resource packs, shaders, performance pack, hardware based options, dedicated GPU on Windows | Done                               |
-| M10       | Modpacks (.mrpack), world manager, storage cleanup, command palette, English translation           | Done                               |
-| M11       | Launch options, join server on launch, game log search and sharing                                 | Done                               |
-| M12       | Instance groups, servers tab with ping, screenshots, data packs, shortcuts, drag and drop          | Done                               |
-| M13       | Discord Rich Presence                                                                              | Done, needs a Discord app id       |
-| M14       | OptiFine replacement pack, OptiFine resource pack detection, more smart packs                      | Done                               |
-| M15       | 3D skin viewer, skin library, skin upload and cape selection                                       | Done                               |
-| M16       | Companion mod foundation with launcher bridge and server policy channel                            | Done                               |
-| M17       | In-game HUD editor, HUD modules and quality of life features                                       | Done                               |
-| M18       | Cosmetics without a backend                                                                        | Removed, not planned               |
-| M19       | Import from other launchers                                                                        | Done, real export only from Prism  |
-| M20       | CurseForge                                                                                         | Done, tested with RLCraft          |
-| M21       | Forge, NeoForge, Legacy Fabric and guided OptiFine import                                          | Done                               |
-| M22       | Crash assistant with fixes and mod bisect                                                          | Planned, phase D                   |
-| M23       | Play with friends                                                                                  | Planned, phase D                   |
-| M24       | Polish, accessibility, CLI and automation                                                          | Planned, phase D                   |
-| M25       | Orrery Shaders, an own shader pack for Iris built into the launcher                                | Removed                            |
-| M26       | Orrery Menu, an own main menu design built into the launcher                                       | Stages 1 and 2 done, prioritized   |
-| M27       | First run, data safety and licenses                                                                | Done                               |
-| M28       | Sync packs                                                                                         | Stage 1 done, untested in the app  |
-| M29       | Browser login and distribution                                                                     | Partly done, code signing open     |
+| Milestone | Scope                                                                                              | Status                            |
+| --------- | -------------------------------------------------------------------------------------------------- | --------------------------------- |
+| M0        | Workspace, error handling, paths, storage, task system, CI                                         | Done                              |
+| M1        | Vanilla install and launch for releases and snapshots from 1.8, Java runtimes                      | Done                              |
+| M2        | Account switcher, local skins                                                                      | Done, no offline accounts         |
+| M3        | Microsoft login in the browser or with a code, keyring storage, automatic refresh                  | Done                              |
+| M4        | Fabric through the Fabric Meta API                                                                 | Done                              |
+| M5        | Instance management (create, edit, duplicate, delete, open folder, repair)                         | Done                              |
+| M6        | Modrinth search and per-instance installation with dependencies                                    | Done                              |
+| M7        | Signed auto updates and GitHub release pipeline                                                    | Done                              |
+| M8        | Logo, space theme, memory recommendation, crash detection, playtime, mod updates, folder shortcuts | Done                              |
+| M9        | Quilt, resource packs, shaders, performance pack, hardware based options, dedicated GPU on Windows | Done                              |
+| M10       | Modpacks (.mrpack), world manager, storage cleanup, command palette, English translation           | Done                              |
+| M11       | Launch options, join server on launch, game log search and sharing                                 | Done                              |
+| M12       | Instance groups, servers tab with ping, screenshots, data packs, shortcuts, drag and drop          | Done                              |
+| M13       | Discord Rich Presence                                                                              | Done, needs a Discord app id      |
+| M14       | OptiFine replacement pack, OptiFine resource pack detection, more smart packs                      | Done                              |
+| M15       | 3D skin viewer, skin library, skin upload and cape selection                                       | Done                              |
+| M16       | Companion mod foundation with launcher bridge and server policy channel                            | Done                              |
+| M17       | In-game HUD editor, HUD modules and quality of life features                                       | Done                              |
+| M18       | Cosmetics without a backend                                                                        | Removed, not planned              |
+| M19       | Import from other launchers                                                                        | Done, real export only from Prism |
+| M20       | CurseForge                                                                                         | Done, tested with RLCraft         |
+| M21       | Forge, NeoForge, Legacy Fabric and guided OptiFine import                                          | Done                              |
+| M22       | Crash assistant with fixes and mod bisect                                                          | Planned, phase D                  |
+| M23       | Play with friends                                                                                  | Planned, phase D                  |
+| M24       | Polish, accessibility, CLI and automation                                                          | Planned, phase D                  |
+| M25       | Orrery Shaders, an own shader pack for Iris built into the launcher                                | Removed                           |
+| M26       | Orrery Menu, an own main menu design built into the launcher                                       | Stages 1 and 2 done, prioritized  |
+| M27       | First run, data safety and licenses                                                                | Done                              |
+| M28       | Sync packs                                                                                         | Stage 1 done, untested in the app |
+| M29       | Browser login and distribution                                                                     | Partly done, code signing open    |
 
 ## Verified manually
 
@@ -183,7 +183,7 @@ Every milestone keeps the existing rules: verified downloads, atomic writes, val
 
 **Done when:** an uploaded skin appears in game, a cape change shows on the official profile, and the viewer renders the second layer and slim arms correctly.
 
-**Depends on:** Mojang approval of the Azure app (M3) for real uploads.
+**Depends on:** M3.
 
 **Risks:** the profile endpoints are not officially documented. Errors and rate limits are shown to the user and never retried in a loop.
 
@@ -238,7 +238,7 @@ Every milestone keeps the existing rules: verified downloads, atomic writes, val
 
 ### Phase C: Reach
 
-M21 came before M20 because CurseForge modpacks need Forge and NeoForge. M20 is built and tested against a mock of the API until a CurseForge API key is approved.
+M21 came before M20 because CurseForge modpacks need Forge and NeoForge. M20 was built against a mock of the API first and then checked with a real CurseForge API key.
 
 #### M19 Import from other launchers
 
@@ -277,7 +277,7 @@ M21 came before M20 because CurseForge modpacks need Forge and NeoForge. M20 is 
 
 **Depends on:** nothing.
 
-**Risks:** installer processors are Java programs from the loader projects. They run with the managed Java and only from verified files. Forge asks launchers not to automate its installation because its download page is funded by ads. Orrery automates it like Prism Launcher and the Modrinth App and shows the request with links to the Forge website and Patreon. Until Mojang approves the Azure app, public builds cannot start the game, so in-game checks run on a local development build.
+**Risks:** installer processors are Java programs from the loader projects. They run with the managed Java and only from verified files. Forge asks launchers not to automate its installation because its download page is funded by ads. Orrery automates it like Prism Launcher and the Modrinth App and shows the request with links to the Forge website and Patreon.
 
 #### M20 CurseForge
 
@@ -411,7 +411,7 @@ In November 2026 the NoRisk Client launcher (v0.6.29) was compared with Orrery t
 
 **Done when:** a sign-in through the browser works on all three systems, the website offers the matching download first, and Windows shows a verified publisher.
 
-**Depends on:** Mojang approval of the Azure app and a loopback redirect URI in it for the browser login. Acceptance by the SignPath Foundation.
+**Depends on:** a loopback redirect URI in the Azure app for the browser login. Acceptance by the SignPath Foundation.
 
 **Risks:** the redirect needs a free local port. Device code stays as the fallback.
 
@@ -482,5 +482,4 @@ State in November 2026, based on public sources.
 
 - A DNS resolver for SRV records in the server ping, for example `hickory-resolver` (M12)
 - Register a Discord application (M13)
-- Apply for a CurseForge API key (M20)
 - Whether the companion mod is also published on Modrinth

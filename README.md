@@ -72,11 +72,11 @@ Useful scripts:
 | `cargo test --workspace`                                | Rust unit and integration tests                        |
 | `cargo clippy --workspace --all-targets -- -D warnings` | Rust lints                                             |
 
-The core crate ships a smoke test that installs and starts a real game outside the app:
+The core crate ships a smoke test that installs a real game version with its libraries, assets and Java runtime outside the app. `--prepare` also creates a game folder and puts the requested content into it. The smoke test never starts the game. Starting always goes through the app with a signed-in Microsoft account.
 
 ```sh
-cargo run -p orrery-core --example smoke -- <data-dir> 1.20.1 --launch
-cargo run -p orrery-core --example smoke -- <data-dir> 1.21.1 --fabric --mod=sodium --launch
+cargo run -p orrery-core --example smoke -- <data-dir> 1.20.1
+cargo run -p orrery-core --example smoke -- <data-dir> 1.21.1 --fabric --prepare --mod=sodium
 ```
 
 ## Build configuration

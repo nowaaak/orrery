@@ -52,7 +52,7 @@ Installing selects the pack in `options.txt`:
 1. Change the generator or `splashes.txt`, then run the generator.
 2. Raise `MENUPACK_VERSION` in `crates/orrery-core/src/menupack.rs` when a release changes the pack, so the file name changes with it.
 3. `cargo test -p orrery-core --lib menupack` checks the assets, the format logic and the `options.txt` handling.
-4. `cargo run --release -p orrery-core --example smoke -- <dir> <version> --orrery-menu --launch --wait=40` installs the pack into a test instance and starts the game. `logs/latest.log` must list the pack in `Reloading ResourceManager`.
+4. `cargo run --release -p orrery-core --example smoke -- <dir> <version> --prepare --orrery-menu` installs the pack into a test game folder. To check it in game, select the pack in an instance in the app and start it there. `logs/latest.log` must list the pack in `Reloading ResourceManager`.
 
 `build.rs` only accepts `assets/` and `pack.png` in `menupack/` and stops the build for anything else, including a `pack.mcmeta`.
 
