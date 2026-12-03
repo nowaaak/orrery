@@ -13,6 +13,7 @@ Playing requires a Microsoft account that owns Minecraft: Java Edition.
 - Sign-in happens on Microsoft's own page in your default browser, where you choose which Microsoft account to use (authorization code flow with PKCE and a redirect to a temporary local port). If that does not work, Orrery can show a code to enter at `microsoft.com/link` instead. Orrery never sees your password, two-step codes or recovery details.
 - Orrery requests only the `XboxLive.signin` and `offline_access` scopes. The Microsoft refresh token is kept in the system keychain. The Minecraft access token is kept in memory only.
 - Every game start signs in again online: Xbox Live, XSTS, Minecraft services and Mojang's entitlement check, which must confirm that the account owns the game. The player name and UUID come from the verified profile. Without internet, or when the check fails, the game does not start.
+- Before a start that joins a server, Orrery reads the account's multiplayer permission from Minecraft services. When parental controls or a multiplayer ban do not allow it, the game does not start into the server.
 - Orrery has no offline accounts, no username-only profiles, no demo mode and no alternative authentication services. There is no development or testing switch that skips the sign-in.
 - Orrery uses its own Azure app registration, has no server of its own and sends account data only to Microsoft, Xbox Live and Minecraft services.
 

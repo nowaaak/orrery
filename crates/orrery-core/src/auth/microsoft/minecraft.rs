@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use serde::Deserialize;
 use serde_json::json;
 
@@ -51,6 +53,37 @@ struct Entitlement {
 }
 
 const OWNERSHIP_ENTITLEMENTS: [&str; 2] = ["product_minecraft", "game_minecraft"];
+
+const MULTIPLAYER_BAN_SCOPE: &str = "MULTIPLAYER";
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct PlayerAttributes {
+    #[serde(default)]
+    privileges: Option<Privileges>,
+    #[serde(default)]
+    ban_status: Option<BanStatus>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Privileges {
+    #[serde(default)]
+    multiplayer_server: Option<Privilege>,
+}
+
+#[derive(Debug, Deserialize)]
+struct Privilege {
+    #[serde(default)]
+    enabled: bool,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct BanStatus {
+    #[serde(default)]
+    banned_scopes: HashMap<String, serde_json::Value>,
+}
 
 const MULTIPART_BOUNDARY: &str = "orrery-skin-upload-7f3a9c";
 
@@ -127,6 +160,46 @@ pub async fn verify_ownership(
         other => Err(AuthFailure::Service
             .error(format!("the game ownership check failed with HTTP {other}"))),
     }
+}
+
+pub async fn check_multiplayer(
+    http: &Http,
+    endpoints: &Endpoints,
+    access_token: &str,
+) -> CoreResult<()> {
+    let url = format!("{}/player/attributes", endpoints.minecraft);
+    let (status, body) = send_with_retry(&url, || {
+        http.client()
+            .get(&url)
+            .bearer_auth(access_token)
+            .header("Accept", "application/json")
+    })
+    .await?;
+    match status {
+        200 => {}
+        401 => return Err(AuthFailure::SessionExpired.error("the Minecraft session expired")),
+        429 => return Err(rate_limited("Minecraft services")),
+        other => {
+            return Err(AuthFailure::Service
+                .error(format!("the multiplayer check failed with HTTP {other}")));
+        }
+    }
+    let attributes: PlayerAttributes = parse(&url, &body)?;
+    if attributes
+        .ban_status
+        .is_some_and(|ban| ban.banned_scopes.contains_key(MULTIPLAYER_BAN_SCOPE))
+    {
+        return Err(AuthFailure::MultiplayerBanned.error("this account is banned from multiplayer"));
+    }
+    let allowed = attributes
+        .privileges
+        .and_then(|privileges| privileges.multiplayer_server)
+        .is_some_and(|privilege| privilege.enabled);
+    if !allowed {
+        return Err(AuthFailure::MultiplayerNotAllowed
+            .error("this account may not join multiplayer servers"));
+    }
+    Ok(())
 }
 
 async fn profile_response(url: &str, response: reqwest::Response) -> CoreResult<Profile> {

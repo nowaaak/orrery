@@ -24,6 +24,10 @@ export const de = {
             "Die gespeicherte Anmeldung ist abgelaufen. Bitte melde dich erneut an.",
         auth_fixed_account_missing:
             "Das Konto, das in den Einstellungen der Instanz unter Start festgelegt ist, wurde entfernt. Wähle dort ein anderes Konto.",
+        auth_multiplayer_disabled:
+            "Dieses Konto darf keinen Servern beitreten, zum Beispiel wegen der Jugendschutzeinstellungen. Eine erziehungsberechtigte Person kann das auf account.microsoft.com/family ändern. Einzelspielerwelten funktionieren weiter.",
+        auth_multiplayer_banned:
+            "Dieses Konto ist für den Mehrspielermodus gesperrt. Einzelspielerwelten funktionieren weiter.",
         auth_rate_limited:
             "Die Anmeldedienste haben in kurzer Zeit zu viele Anfragen erhalten. Warte eine Minute und versuche es erneut.",
         auth_service: "Die Anmeldung bei Microsoft, Xbox oder Minecraft ist fehlgeschlagen.",
@@ -59,6 +63,10 @@ export const en: typeof de = {
         auth_session_expired: "The saved sign-in has expired. Please sign in again.",
         auth_fixed_account_missing:
             "The account set in the instance settings under Launch was removed. Choose another account there.",
+        auth_multiplayer_disabled:
+            "This account may not join servers, for example because of parental controls. A parent or guardian can change this on account.microsoft.com/family. Singleplayer worlds still work.",
+        auth_multiplayer_banned:
+            "This account is banned from multiplayer. Singleplayer worlds still work.",
         auth_rate_limited:
             "The sign-in services received too many requests in a short time. Wait a minute and try again.",
         auth_service: "Signing in to Microsoft, Xbox or Minecraft failed.",

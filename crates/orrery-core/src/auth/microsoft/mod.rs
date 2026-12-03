@@ -51,6 +51,8 @@ pub enum AuthFailure {
     NoMinecraftProfile,
     SessionExpired,
     FixedAccountMissing,
+    MultiplayerNotAllowed,
+    MultiplayerBanned,
     RateLimited,
     Service,
 }
@@ -72,6 +74,8 @@ impl AuthFailure {
             Self::NoMinecraftProfile => "auth_no_minecraft_profile",
             Self::SessionExpired => "auth_session_expired",
             Self::FixedAccountMissing => "auth_fixed_account_missing",
+            Self::MultiplayerNotAllowed => "auth_multiplayer_disabled",
+            Self::MultiplayerBanned => "auth_multiplayer_banned",
             Self::RateLimited => "auth_rate_limited",
             Self::Service => "auth_service",
         }

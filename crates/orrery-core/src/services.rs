@@ -291,6 +291,9 @@ impl Services {
             None => self.accounts.launch_account(account_id).await?,
         };
         let credentials = self.credentials(&account).await?;
+        if server.is_some() {
+            self.microsoft.check_multiplayer(&credentials).await?;
+        }
         progress.check_cancelled()?;
         if let Err(err) = self.apply_sync(instance, progress).await {
             tracing::warn!(instance = %instance.id, error = %err, "could not update sync packs before launch");

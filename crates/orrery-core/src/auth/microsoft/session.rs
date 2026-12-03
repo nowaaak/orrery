@@ -376,6 +376,10 @@ impl MicrosoftAuth {
         .await
     }
 
+    pub async fn check_multiplayer(&self, credentials: &LaunchCredentials) -> CoreResult<()> {
+        minecraft::check_multiplayer(&self.http, &self.endpoints, &credentials.access_token).await
+    }
+
     pub async fn launch_credentials(&self, account: &Account) -> CoreResult<LaunchCredentials> {
         let refresh_lock = self.refresh_lock(&account.id);
         let _guard = refresh_lock.lock().await;
@@ -1042,6 +1046,56 @@ mod tests {
         ] {
             assert_eq!(xbox::xsts_failure(code).kind(), kind, "XErr {code}");
         }
+    }
+
+    async fn multiplayer_check(attributes: serde_json::Value) -> CoreResult<()> {
+        let server = MockServer::start().await;
+        Mock::given(method("GET"))
+            .and(path("/mc/player/attributes"))
+            .and(header("Authorization", "Bearer mc-token"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(attributes))
+            .expect(1)
+            .mount(&server)
+            .await;
+        let (auth, _secrets, _rx, _dir) = setup(&server).await;
+        let credentials = LaunchCredentials {
+            username: "Alex".into(),
+            uuid: "0123456789abcdef0123456789abcdef".into(),
+            access_token: "mc-token".into(),
+            user_type: "msa".into(),
+            xuid: None,
+        };
+        auth.check_multiplayer(&credentials).await
+    }
+
+    #[tokio::test]
+    async fn multiplayer_follows_the_player_attributes() {
+        let allowed = serde_json::json!({
+            "privileges": {
+                "onlineChat": { "enabled": true },
+                "multiplayerServer": { "enabled": true },
+                "multiplayerRealms": { "enabled": true }
+            },
+            "banStatus": { "bannedScopes": {} }
+        });
+        multiplayer_check(allowed).await.unwrap();
+
+        let parental = serde_json::json!({
+            "privileges": { "multiplayerServer": { "enabled": false } }
+        });
+        let err = multiplayer_check(parental).await.unwrap_err();
+        assert_eq!(err.kind(), "auth_multiplayer_disabled");
+
+        let missing = serde_json::json!({});
+        let err = multiplayer_check(missing).await.unwrap_err();
+        assert_eq!(err.kind(), "auth_multiplayer_disabled");
+
+        let banned = serde_json::json!({
+            "privileges": { "multiplayerServer": { "enabled": true } },
+            "banStatus": { "bannedScopes": { "MULTIPLAYER": { "banId": "x", "reason": "false_reporting" } } }
+        });
+        let err = multiplayer_check(banned).await.unwrap_err();
+        assert_eq!(err.kind(), "auth_multiplayer_banned");
     }
 
     #[tokio::test]
