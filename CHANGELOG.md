@@ -9,6 +9,8 @@
 - Sign-in requests are repeated once after a short server error or when the services ask to wait a few seconds
 - An expired session no longer makes skin uploads and cape changes fail until the next start
 - Starting an instance whose fixed account was removed explains how to fix it
+- Choose a version: the clock button next to a search result or an installed mod, resource pack or shader lists every version that fits the instance, from Modrinth and CurseForge, and installs or switches to the one you pick
+- Updating content that a pack or sync pack installed keeps it in that pack, so removing the pack removes it again
 
 ## 0.5.4
 

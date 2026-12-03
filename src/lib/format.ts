@@ -16,6 +16,14 @@ export function formatBytes(bytes: number): string {
     return `${value.toLocaleString(locale, { maximumFractionDigits: digits, minimumFractionDigits: digits })} ${units[exponent]}`;
 }
 
+export function formatDate(iso: string): string {
+    const date = new Date(iso);
+    if (Number.isNaN(date.getTime())) {
+        return "";
+    }
+    return date.toLocaleDateString(getT().common.locale, { dateStyle: "medium" });
+}
+
 export function percent(done: number, total: number): number | null {
     if (total <= 0) {
         return null;

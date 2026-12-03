@@ -2,6 +2,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tansta
 import {
     checkModUpdates,
     curseforgeAvailable,
+    getModVersions,
     listInstanceMods,
     removeMod,
     searchMods,
@@ -26,6 +27,15 @@ export function useCurseForgeAvailable() {
         queryKey: ["curseforge-available"],
         queryFn: curseforgeAvailable,
         staleTime: Infinity,
+    });
+}
+
+export function useModVersions(instanceId: string, kind: ContentKind, projectId: string) {
+    return useQuery({
+        queryKey: ["mod-versions", instanceId, kind, projectId],
+        queryFn: () => getModVersions(instanceId, kind, projectId),
+        staleTime: 5 * 60 * 1000,
+        retry: false,
     });
 }
 

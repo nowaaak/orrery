@@ -72,6 +72,21 @@ export const de = {
     searchScope: (scope: string, version: string) => `${scope} für Minecraft ${version}.`,
     searchMods: "Mods suchen",
     installFailed: "Installation fehlgeschlagen",
+    versions: {
+        choose: "Version wählen",
+        chooseItem: (title: string) => `Version von ${title} wählen`,
+        title: (title: string) => `${title}: Version wählen`,
+        description: (version: string) =>
+            `Versionen, die zu Minecraft ${version} und dieser Instanz passen, die neueste zuerst.`,
+        pinHint:
+            "Orrery bietet danach wieder die neueste Version als Update an. Um eine ältere Version zu behalten, sperre die Updates mit der Nadel.",
+        current: "Installiert",
+        install: "Installieren",
+        switchTo: "Wechseln",
+        installItem: (version: string) => `Version ${version} installieren`,
+        none: "Keine passende Version gefunden.",
+        types: { beta: "Beta", alpha: "Alpha" } as Record<string, string>,
+    },
     packs: {
         title: "Pakete",
         description:
@@ -232,6 +247,21 @@ export const en: typeof de = {
     searchScope: (scope, version) => `${scope} for Minecraft ${version}.`,
     searchMods: "Search mods",
     installFailed: "Installation failed",
+    versions: {
+        choose: "Choose version",
+        chooseItem: (title) => `Choose a version of ${title}`,
+        title: (title) => `${title}: choose version`,
+        description: (version) =>
+            `Versions that fit Minecraft ${version} and this instance, newest first.`,
+        pinHint:
+            "Orrery will offer the newest version as an update again. To keep an older version, lock its updates with the pin.",
+        current: "Installed",
+        install: "Install",
+        switchTo: "Switch",
+        installItem: (version) => `Install version ${version}`,
+        none: "No matching version found.",
+        types: { beta: "Beta", alpha: "Alpha" },
+    },
     packs: {
         title: "Packs",
         description:

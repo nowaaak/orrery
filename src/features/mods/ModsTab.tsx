@@ -1,6 +1,7 @@
 import {
     CheckIcon,
     DownloadIcon,
+    HistoryIcon,
     Loader2Icon,
     PinIcon,
     RefreshCwIcon,
@@ -62,6 +63,7 @@ import { InstanceSyncCard } from "@/features/syncpacks/InstanceSyncCard";
 import { PendingDownloadsCard } from "@/features/modpacks/PendingDownloadsCard";
 import { ContentPacks } from "./ContentPacks";
 import { OptifineHint } from "./OptifineHint";
+import { VersionPickerDialog } from "./VersionPickerDialog";
 
 export function ModsTab({ instance }: { instance: Instance }) {
     const t = useT();
@@ -265,6 +267,7 @@ function InstalledModRow({
     const pin = usePinMod(instanceId);
     const remove = useRemoveMod(instanceId);
     const bundled = orreryBundle(mod.projectId);
+    const [choosingVersion, setChoosingVersion] = useState(false);
 
     const onRemove = () =>
         remove.mutate(mod.projectId, {
@@ -344,6 +347,33 @@ function InstalledModRow({
                     </p>
                 </div>
             </div>
+            {!local && !bundled && (
+                <>
+                    <Button
+                        variant="ghost"
+                        size="icon"
+                        disabled={disabled}
+                        aria-label={t.content.versions.chooseItem(mod.title)}
+                        title={t.content.versions.choose}
+                        className="text-muted-foreground"
+                        onClick={() => setChoosingVersion(true)}
+                    >
+                        <HistoryIcon />
+                    </Button>
+                    <VersionPickerDialog
+                        target={{
+                            instanceId,
+                            minecraftVersion: instance.minecraftVersion,
+                            kind: mod.kind,
+                            projectId: mod.projectId,
+                            title: mod.title,
+                            currentVersionId: mod.versionId,
+                        }}
+                        open={choosingVersion}
+                        onOpenChange={setChoosingVersion}
+                    />
+                </>
+            )}
             {!local && !bundled && (
                 <Button
                     variant="ghost"
@@ -484,6 +514,7 @@ function ModSearchCard({
                             <SearchHitRow
                                 key={hit.projectId}
                                 instanceId={instance.id}
+                                minecraftVersion={instance.minecraftVersion}
                                 kind={kind}
                                 hit={hit}
                                 installed={installedIds.has(hit.projectId)}
@@ -507,11 +538,13 @@ function ModSearchCard({
 
 function SearchHitRow({
     instanceId,
+    minecraftVersion,
     kind,
     hit,
     installed,
 }: {
     instanceId: string;
+    minecraftVersion: string;
     kind: ContentKind;
     hit: ModSearchHit;
     installed: boolean;
@@ -527,6 +560,7 @@ function SearchHitRow({
         ),
     );
     const [pending, setPending] = useState(false);
+    const [choosingVersion, setChoosingVersion] = useState(false);
 
     const onInstall = async () => {
         setPending(true);
@@ -552,15 +586,40 @@ function SearchHitRow({
             {installed ? (
                 <Badge variant="secondary">{t.content.installed}</Badge>
             ) : (
-                <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={pending || installing || running}
-                    onClick={() => void onInstall()}
-                >
-                    <DownloadIcon data-icon="inline-start" />
-                    {t.common.install}
-                </Button>
+                <>
+                    <Button
+                        variant="ghost"
+                        size="icon"
+                        disabled={pending || installing || running}
+                        aria-label={t.content.versions.chooseItem(hit.title)}
+                        title={t.content.versions.choose}
+                        className="text-muted-foreground"
+                        onClick={() => setChoosingVersion(true)}
+                    >
+                        <HistoryIcon />
+                    </Button>
+                    <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={pending || installing || running}
+                        onClick={() => void onInstall()}
+                    >
+                        <DownloadIcon data-icon="inline-start" />
+                        {t.common.install}
+                    </Button>
+                    <VersionPickerDialog
+                        target={{
+                            instanceId,
+                            minecraftVersion,
+                            kind,
+                            projectId: hit.projectId,
+                            title: hit.title,
+                            currentVersionId: null,
+                        }}
+                        open={choosingVersion}
+                        onOpenChange={setChoosingVersion}
+                    />
+                </>
             )}
         </li>
     );

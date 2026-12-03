@@ -1,6 +1,6 @@
 import { beforeEach } from "vitest";
 import { setLocale } from "@/i18n";
-import { formatBytes, formatPlaytime, percent } from "./format";
+import { formatBytes, formatDate, formatPlaytime, percent } from "./format";
 
 beforeEach(() => setLocale("de"));
 
@@ -28,6 +28,15 @@ describe("formatPlaytime", () => {
         expect(formatPlaytime(45 * 60)).toBe("45 Min.");
         expect(formatPlaytime(3 * 3600)).toBe("3 Std.");
         expect(formatPlaytime(3 * 3600 + 12 * 60)).toBe("3 Std. 12 Min.");
+    });
+});
+
+describe("formatDate", () => {
+    it("formats ISO dates and ignores invalid ones", () => {
+        expect(formatDate("2024-03-05T12:00:00Z")).toBe("05.03.2024");
+        expect(formatDate("not a date")).toBe("");
+        setLocale("en");
+        expect(formatDate("2024-03-05T12:00:00Z")).toBe("Mar 5, 2024");
     });
 });
 

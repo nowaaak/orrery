@@ -24,7 +24,7 @@ Playing requires a Microsoft account that owns Minecraft: Java Edition.
 - Microsoft accounts via browser sign-in with account selection, or a code as the fallback, with skin upload and a choice between the capes your Minecraft profile owns. Orrery offers no other capes
 - Microsoft refresh tokens live in the system keyring, never in JSON files
 - Fabric, Legacy Fabric and Quilt as mod loaders through their meta APIs, Forge and NeoForge through their official installers
-- Modrinth search and installation per instance for mods, resource packs and shaders, including required dependencies
+- Modrinth search and installation per instance for mods, resource packs and shaders, including required dependencies and a choice of version
 - CurseForge search, installation, modpacks and updates in builds with a CurseForge API key. Files whose authors block third-party downloads are opened on CurseForge's website for you to download yourself
 - Orrery Menu, a built-in resource pack that gives the main menu a space panorama, own buttons and splash texts
 - One-click performance pack, hardware based game options and a dedicated GPU preference on Windows
