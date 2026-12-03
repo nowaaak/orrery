@@ -2,7 +2,7 @@ use serde::Deserialize;
 use serde_json::json;
 
 use super::xbox::XstsToken;
-use super::{AuthFailure, Endpoints, parse, read_body};
+use super::{AuthFailure, Endpoints, parse, rate_limited, read_body, send_with_retry};
 use crate::CoreResult;
 use crate::net::{Http, http_error};
 
@@ -69,23 +69,26 @@ pub async fn login(
     xsts: &XstsToken,
 ) -> CoreResult<MinecraftToken> {
     let url = format!("{}/authentication/login_with_xbox", endpoints.minecraft);
-    let response = http
-        .client()
-        .post(&url)
-        .header("Accept", "application/json")
-        .json(&json!({
-            "identityToken": format!("XBL3.0 x={};{}", xsts.user_hash, xsts.token)
-        }))
-        .send()
-        .await
-        .map_err(|source| http_error(&url, source))?;
-    let (status, body) = read_body(&url, response).await?;
+    let identity = json!({
+        "identityToken": format!("XBL3.0 x={};{}", xsts.user_hash, xsts.token)
+    });
+    let (status, body) = send_with_retry(&url, || {
+        http.client()
+            .post(&url)
+            .header("Accept", "application/json")
+            .json(&identity)
+    })
+    .await?;
     match status {
         200 => parse(&url, &body),
-        403 => Err(AuthFailure::AppNotApproved.error(
-            "Minecraft services rejected this app registration; it must be approved by Mojang first",
-        )),
-        other => Err(AuthFailure::Service.error(format!("Minecraft login failed with HTTP {other}"))),
+        429 => Err(rate_limited("Minecraft services")),
+        403 => {
+            Err(AuthFailure::AppNotApproved
+                .error("Minecraft services rejected this app registration"))
+        }
+        other => {
+            Err(AuthFailure::Service.error(format!("Minecraft login failed with HTTP {other}")))
+        }
     }
 }
 
@@ -99,16 +102,15 @@ pub async fn verify_ownership(
         endpoints.minecraft,
         uuid::Uuid::new_v4()
     );
-    let response = http
-        .client()
-        .get(&url)
-        .bearer_auth(access_token)
-        .header("Accept", "application/json")
-        .send()
-        .await
-        .map_err(|source| http_error(&url, source))?;
-    let (status, body) = read_body(&url, response).await?;
+    let (status, body) = send_with_retry(&url, || {
+        http.client()
+            .get(&url)
+            .bearer_auth(access_token)
+            .header("Accept", "application/json")
+    })
+    .await?;
     match status {
+        429 => Err(rate_limited("Minecraft services")),
         200 => {
             let entitlements: Entitlements = parse(&url, &body)?;
             if entitlements
@@ -135,7 +137,7 @@ async fn profile_response(url: &str, response: reqwest::Response) -> CoreResult<
             Err(AuthFailure::SessionExpired
                 .error("the Minecraft session expired, please try again"))
         }
-        429 => Err(AuthFailure::Service.error(
+        429 => Err(AuthFailure::RateLimited.error(
             "Minecraft services allow only a few profile changes per minute, please wait a moment",
         )),
         other => {
@@ -206,16 +208,12 @@ pub async fn profile(
     access_token: &str,
 ) -> CoreResult<Profile> {
     let url = format!("{}/minecraft/profile", endpoints.minecraft);
-    let response = http
-        .client()
-        .get(&url)
-        .bearer_auth(access_token)
-        .send()
-        .await
-        .map_err(|source| http_error(&url, source))?;
-    let (status, body) = read_body(&url, response).await?;
+    let (status, body) =
+        send_with_retry(&url, || http.client().get(&url).bearer_auth(access_token)).await?;
     match status {
         200 => parse(&url, &body),
+        401 => Err(AuthFailure::SessionExpired.error("the Minecraft session expired")),
+        429 => Err(rate_limited("Minecraft services")),
         404 => Err(AuthFailure::NoMinecraftProfile
             .error("this account does not own Minecraft: Java Edition or has no profile yet")),
         other => {

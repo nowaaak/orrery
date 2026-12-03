@@ -332,12 +332,29 @@ impl MicrosoftAuth {
             .map(|_| ())
     }
 
-    pub async fn profile(&self, account: &Account) -> CoreResult<Profile> {
+    async fn with_session<F, Fut>(&self, account: &Account, call: F) -> CoreResult<Profile>
+    where
+        F: Fn(String) -> Fut,
+        Fut: Future<Output = CoreResult<Profile>>,
+    {
         let session = self.valid_session(account).await?;
-        let profile =
-            minecraft::profile(&self.http, &self.endpoints, &session.access_token).await?;
+        let profile = match call(session.access_token).await {
+            Err(err) if is_session_expired(&err) => {
+                lock(&self.sessions).remove(&account.id);
+                let session = self.valid_session(account).await?;
+                call(session.access_token).await?
+            }
+            other => other?,
+        };
         self.store_profile(account, &profile).await?;
         Ok(profile)
+    }
+
+    pub async fn profile(&self, account: &Account) -> CoreResult<Profile> {
+        self.with_session(account, |token| async move {
+            minecraft::profile(&self.http, &self.endpoints, &token).await
+        })
+        .await
     }
 
     pub async fn upload_skin(
@@ -346,26 +363,17 @@ impl MicrosoftAuth {
         png: &[u8],
         slim: bool,
     ) -> CoreResult<Profile> {
-        let session = self.valid_session(account).await?;
-        let profile = minecraft::upload_skin(
-            &self.http,
-            &self.endpoints,
-            &session.access_token,
-            png,
-            slim,
-        )
-        .await?;
-        self.store_profile(account, &profile).await?;
-        Ok(profile)
+        self.with_session(account, |token| async move {
+            minecraft::upload_skin(&self.http, &self.endpoints, &token, png, slim).await
+        })
+        .await
     }
 
     pub async fn set_cape(&self, account: &Account, cape_id: Option<&str>) -> CoreResult<Profile> {
-        let session = self.valid_session(account).await?;
-        let profile =
-            minecraft::set_cape(&self.http, &self.endpoints, &session.access_token, cape_id)
-                .await?;
-        self.store_profile(account, &profile).await?;
-        Ok(profile)
+        self.with_session(account, |token| async move {
+            minecraft::set_cape(&self.http, &self.endpoints, &token, cape_id).await
+        })
+        .await
     }
 
     pub async fn launch_credentials(&self, account: &Account) -> CoreResult<LaunchCredentials> {
@@ -408,9 +416,20 @@ impl MicrosoftAuth {
 
     pub fn forget(&self, account_id: &str) -> CoreResult<()> {
         lock(&self.sessions).remove(account_id);
+        lock(&self.refresh_locks).remove(account_id);
         self.secrets.delete(&session_key(account_id))?;
         self.secrets.delete(&secret_key(account_id))
     }
+}
+
+fn is_session_expired(err: &crate::CoreError) -> bool {
+    matches!(
+        err,
+        crate::CoreError::Auth {
+            reason: AuthFailure::SessionExpired,
+            ..
+        }
+    )
 }
 
 fn skin_of(profile: &Profile) -> Option<Skin> {
@@ -745,6 +764,45 @@ mod tests {
         auth.set_cape(&account, Some("cape-1")).await.unwrap();
         let limited = auth.set_cape(&account, None).await.unwrap_err();
         assert!(limited.to_string().contains("per minute"), "{limited}");
+        assert_eq!(limited.kind(), "auth_rate_limited");
+    }
+
+    #[tokio::test]
+    async fn expired_minecraft_session_is_renewed_for_profile_changes() {
+        let server = MockServer::start().await;
+        let xsts_ok = serde_json::json!({ "Token": "xsts-token", "DisplayClaims": { "xui": [{ "uhs": "hash" }] } });
+        mock_chain(&server, 200, xsts_ok).await;
+        let profile = serde_json::json!({
+            "id": "0123456789abcdef0123456789abcdef",
+            "name": "Alex",
+            "capes": [{ "id": "cape-1", "state": "ACTIVE", "url": "http://textures.minecraft.net/texture/cape" }]
+        });
+        Mock::given(method("PUT"))
+            .and(path("/mc/minecraft/profile/capes/active"))
+            .respond_with(ResponseTemplate::new(401))
+            .up_to_n_times(1)
+            .with_priority(1)
+            .mount(&server)
+            .await;
+        Mock::given(method("PUT"))
+            .and(path("/mc/minecraft/profile/capes/active"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(profile))
+            .mount(&server)
+            .await;
+        let (auth, secrets, account, _dir) = signed_in(&server).await;
+
+        let changed = auth.set_cape(&account, Some("cape-1")).await.unwrap();
+        assert_eq!(changed.capes[0].id, "cape-1");
+        assert_eq!(
+            secrets.get(&secret_key(&account.id)).unwrap().as_deref(),
+            Some("refresh-2")
+        );
+        let requests = server.received_requests().await.unwrap();
+        let cape_calls = requests
+            .iter()
+            .filter(|request| request.url.path() == "/mc/minecraft/profile/capes/active")
+            .count();
+        assert_eq!(cape_calls, 2);
     }
 
     #[test]
@@ -886,6 +944,104 @@ mod tests {
         }
         assert!(auth.accounts.view().await.accounts.is_empty());
         assert!(lock(&auth.sessions).is_empty());
+    }
+
+    #[tokio::test]
+    async fn rejected_app_registration_is_reported() {
+        let server = MockServer::start().await;
+        let xsts_ok = serde_json::json!({ "Token": "xsts-token", "DisplayClaims": { "xui": [{ "uhs": "hash" }] } });
+        mock_chain(&server, 200, xsts_ok).await;
+        Mock::given(method("POST"))
+            .and(path("/mc/authentication/login_with_xbox"))
+            .respond_with(ResponseTemplate::new(403))
+            .with_priority(1)
+            .mount(&server)
+            .await;
+        let (auth, _secrets, mut rx, _dir) = setup(&server).await;
+
+        auth.begin_login().await.unwrap();
+        let event = tokio::time::timeout(Duration::from_secs(10), rx.recv())
+            .await
+            .unwrap()
+            .unwrap();
+        match event.status {
+            LoginStatus::Failed { kind, .. } => assert_eq!(kind, "auth_app_not_approved"),
+            other => panic!("unexpected status {other:?}"),
+        }
+        assert!(auth.accounts.view().await.accounts.is_empty());
+    }
+
+    fn login_calls(requests: &[wiremock::Request]) -> usize {
+        requests
+            .iter()
+            .filter(|request| request.url.path() == "/mc/authentication/login_with_xbox")
+            .count()
+    }
+
+    #[tokio::test]
+    async fn rate_limited_login_is_retried_once_after_retry_after() {
+        let server = MockServer::start().await;
+        let xsts_ok = serde_json::json!({ "Token": "xsts-token", "DisplayClaims": { "xui": [{ "uhs": "hash" }] } });
+        mock_chain(&server, 200, xsts_ok).await;
+        Mock::given(method("POST"))
+            .and(path("/mc/authentication/login_with_xbox"))
+            .respond_with(ResponseTemplate::new(429).insert_header("Retry-After", "0"))
+            .up_to_n_times(1)
+            .with_priority(1)
+            .mount(&server)
+            .await;
+        let (auth, _secrets, mut rx, _dir) = setup(&server).await;
+
+        auth.begin_login().await.unwrap();
+        let event = tokio::time::timeout(Duration::from_secs(10), rx.recv())
+            .await
+            .unwrap()
+            .unwrap();
+        assert!(
+            matches!(event.status, LoginStatus::Success { .. }),
+            "{:?}",
+            event.status
+        );
+        assert_eq!(login_calls(&server.received_requests().await.unwrap()), 2);
+    }
+
+    #[tokio::test]
+    async fn rate_limit_without_retry_after_is_reported() {
+        let server = MockServer::start().await;
+        let xsts_ok = serde_json::json!({ "Token": "xsts-token", "DisplayClaims": { "xui": [{ "uhs": "hash" }] } });
+        mock_chain(&server, 200, xsts_ok).await;
+        Mock::given(method("POST"))
+            .and(path("/mc/authentication/login_with_xbox"))
+            .respond_with(ResponseTemplate::new(429))
+            .with_priority(1)
+            .mount(&server)
+            .await;
+        let (auth, _secrets, mut rx, _dir) = setup(&server).await;
+
+        auth.begin_login().await.unwrap();
+        let event = tokio::time::timeout(Duration::from_secs(10), rx.recv())
+            .await
+            .unwrap()
+            .unwrap();
+        match event.status {
+            LoginStatus::Failed { kind, .. } => assert_eq!(kind, "auth_rate_limited"),
+            other => panic!("unexpected status {other:?}"),
+        }
+        assert_eq!(login_calls(&server.received_requests().await.unwrap()), 1);
+    }
+
+    #[test]
+    fn xsts_codes_have_their_own_kinds() {
+        for (code, kind) in [
+            (2148916227, "auth_xbox_banned"),
+            (2148916229, "auth_online_restricted"),
+            (2148916233, "auth_no_xbox_account"),
+            (2148916234, "auth_xbox_terms"),
+            (2148916238, "auth_child_account"),
+            (1, "auth_service"),
+        ] {
+            assert_eq!(xbox::xsts_failure(code).kind(), kind, "XErr {code}");
+        }
     }
 
     #[tokio::test]

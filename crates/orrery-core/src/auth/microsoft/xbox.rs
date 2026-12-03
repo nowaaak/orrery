@@ -1,9 +1,9 @@
 use serde::Deserialize;
 use serde_json::json;
 
-use super::{AuthFailure, Endpoints, parse, read_body};
+use super::{AuthFailure, Endpoints, parse, rate_limited, send_with_retry};
 use crate::CoreResult;
-use crate::net::{Http, http_error};
+use crate::net::Http;
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "PascalCase")]
@@ -35,15 +35,13 @@ pub struct XstsToken {
 }
 
 async fn post_json(http: &Http, url: &str, body: serde_json::Value) -> CoreResult<(u16, Vec<u8>)> {
-    let response = http
-        .client()
-        .post(url)
-        .header("Accept", "application/json")
-        .json(&body)
-        .send()
-        .await
-        .map_err(|source| http_error(url, source))?;
-    read_body(url, response).await
+    send_with_retry(url, || {
+        http.client()
+            .post(url)
+            .header("Accept", "application/json")
+            .json(&body)
+    })
+    .await
 }
 
 fn into_token(url: &str, body: &[u8]) -> CoreResult<XstsToken> {
@@ -63,6 +61,11 @@ fn into_token(url: &str, body: &[u8]) -> CoreResult<XstsToken> {
 
 pub fn xsts_failure(code: u64) -> crate::CoreError {
     match code {
+        2148916227 => AuthFailure::XboxBanned.error("this account is banned from Xbox Live"),
+        2148916229 => AuthFailure::OnlinePlayRestricted
+            .error("a guardian has not allowed this account to play online"),
+        2148916234 => AuthFailure::XboxTermsNotAccepted
+            .error("this account has not accepted the Xbox terms of use"),
         2148916233 => {
             AuthFailure::NoXboxAccount.error("this Microsoft account has no Xbox profile")
         }
@@ -98,6 +101,9 @@ pub async fn authenticate(
         }),
     )
     .await?;
+    if status == 429 {
+        return Err(rate_limited("Xbox Live"));
+    }
     if status != 200 {
         return Err(
             AuthFailure::Service.error(format!("Xbox Live login failed with HTTP {status}"))
@@ -130,6 +136,9 @@ pub async fn authorize(
             .map(|e| e.xerr)
             .unwrap_or(0);
         return Err(xsts_failure(code));
+    }
+    if status == 429 {
+        return Err(rate_limited("Xbox Live"));
     }
     if status != 200 {
         return Err(

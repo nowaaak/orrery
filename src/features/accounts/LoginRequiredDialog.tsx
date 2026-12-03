@@ -25,10 +25,25 @@ export type PendingLaunch = {
     server: string | null;
 };
 
-const usePendingLaunch = create<{ pending: PendingLaunch | null }>(() => ({ pending: null }));
+const usePendingLaunch = create<{ pending: PendingLaunch | null; expired: boolean }>(() => ({
+    pending: null,
+    expired: false,
+}));
+
+const lastLaunches = new Map<string, PendingLaunch>();
+
+export function rememberLaunch(launch: PendingLaunch) {
+    lastLaunches.set(launch.instanceId, launch);
+}
 
 export function requestLogin(pending: PendingLaunch) {
-    usePendingLaunch.setState({ pending });
+    usePendingLaunch.setState({ pending, expired: false });
+    useUiStore.getState().openDialog("login");
+}
+
+export function requestRelogin(instanceId: string) {
+    const pending = lastLaunches.get(instanceId) ?? { instanceId, world: null, server: null };
+    usePendingLaunch.setState({ pending, expired: true });
     useUiStore.getState().openDialog("login");
 }
 
@@ -51,6 +66,7 @@ function LoginRequired({ onDone }: { onDone: () => void }) {
     const t = useT();
     const text = t.onboarding;
     const pending = usePendingLaunch((state) => state.pending);
+    const expired = usePendingLaunch((state) => state.expired);
     const instances = useInstances();
     const login = useMicrosoftLogin();
     const name = instances.data?.find((item) => item.id === pending?.instanceId)?.name;
@@ -59,6 +75,7 @@ function LoginRequired({ onDone }: { onDone: () => void }) {
         (account: Account) => {
             onDone();
             if (!pending) return;
+            rememberLaunch(pending);
             launchInstance(pending.instanceId, account.id, pending.world, pending.server).catch(
                 (error: unknown) =>
                     toast.error(getT().common.launchFailed, { description: errorMessage(error) }),
@@ -74,9 +91,11 @@ function LoginRequired({ onDone }: { onDone: () => void }) {
     return (
         <>
             <DialogHeader>
-                <DialogTitle>{text.requiredTitle}</DialogTitle>
+                <DialogTitle>{expired ? text.expiredTitle : text.requiredTitle}</DialogTitle>
                 <DialogDescription>
-                    {text.requiredDescription(name ?? text.requiredFallback)}
+                    {(expired ? text.expiredDescription : text.requiredDescription)(
+                        name ?? text.requiredFallback,
+                    )}
                 </DialogDescription>
             </DialogHeader>
             {login.available === false && (

@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- Mojang has approved Orrery's app registration for Minecraft services, so signing in and starting the game work
+- When Minecraft services reject the sign-in, the message no longer says that Orrery is still waiting for its approval
+- When a saved sign-in has expired, pressing play asks you to sign in again and then starts the game, including the world or server you chose
+- Clear messages for accounts that Xbox has banned, that have not accepted the Xbox terms of use or that may not play online, and for too many sign-in requests in a short time
+- Sign-in requests are repeated once after a short server error or when the services ask to wait a few seconds
+- An expired session no longer makes skin uploads and cape changes fail until the next start
+- Starting an instance whose fixed account was removed explains how to fix it
+
 ## 0.5.4
 
 - The sign-in uses a new Microsoft app registration, which is waiting for Mojang's review for Minecraft services

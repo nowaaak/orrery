@@ -21,6 +21,9 @@ export const de = {
     requiredDescription: (instance: string) =>
         `Um ${instance} zu starten, brauchst du ein Microsoft-Konto, das Minecraft: Java Edition besitzt. Nach der Anmeldung startet das Spiel von selbst.`,
     requiredFallback: "das Spiel",
+    expiredTitle: "Anmeldung abgelaufen",
+    expiredDescription: (instance: string) =>
+        `Die gespeicherte Anmeldung gilt nicht mehr, zum Beispiel nach einer Passwortänderung. Melde dich erneut an, danach startet ${instance} von selbst.`,
 };
 
 export const en: typeof de = {
@@ -43,4 +46,7 @@ export const en: typeof de = {
     requiredDescription: (instance) =>
         `To start ${instance} you need a Microsoft account that owns Minecraft: Java Edition. The game starts by itself after you signed in.`,
     requiredFallback: "the game",
+    expiredTitle: "Sign-in expired",
+    expiredDescription: (instance) =>
+        `The saved sign-in is no longer valid, for example after a password change. Sign in again and ${instance} starts by itself.`,
 };

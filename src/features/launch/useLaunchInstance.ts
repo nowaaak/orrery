@@ -2,7 +2,7 @@ import { useCallback } from "react";
 import { toast } from "sonner";
 import { errorMessage } from "@/api/invoke";
 import { launchInstance } from "@/api/launch";
-import { requestLogin } from "@/features/accounts/LoginRequiredDialog";
+import { rememberLaunch, requestLogin } from "@/features/accounts/LoginRequiredDialog";
 import { useActiveAccount } from "@/features/accounts/useAccounts";
 import { getT } from "@/i18n";
 
@@ -15,6 +15,7 @@ export function useLaunchInstance() {
                 requestLogin({ instanceId, world, server });
                 return;
             }
+            rememberLaunch({ instanceId, world, server });
             try {
                 await launchInstance(instanceId, account.id, world, server);
             } catch (error) {

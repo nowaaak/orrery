@@ -4,6 +4,8 @@ mod oauth;
 mod session;
 mod xbox;
 
+use std::time::Duration;
+
 use serde::Serialize;
 use ts_rs::TS;
 
@@ -39,12 +41,17 @@ pub enum AuthFailure {
     Declined,
     Expired,
     NoXboxAccount,
+    XboxBanned,
+    XboxTermsNotAccepted,
+    OnlinePlayRestricted,
     ChildAccount,
     RegionUnavailable,
     AdultVerificationRequired,
     AppNotApproved,
     NoMinecraftProfile,
     SessionExpired,
+    FixedAccountMissing,
+    RateLimited,
     Service,
 }
 
@@ -55,12 +62,17 @@ impl AuthFailure {
             Self::Declined => "auth_declined",
             Self::Expired => "auth_expired",
             Self::NoXboxAccount => "auth_no_xbox_account",
+            Self::XboxBanned => "auth_xbox_banned",
+            Self::XboxTermsNotAccepted => "auth_xbox_terms",
+            Self::OnlinePlayRestricted => "auth_online_restricted",
             Self::ChildAccount => "auth_child_account",
             Self::RegionUnavailable => "auth_region_unavailable",
             Self::AdultVerificationRequired => "auth_adult_verification",
             Self::AppNotApproved => "auth_app_not_approved",
             Self::NoMinecraftProfile => "auth_no_minecraft_profile",
             Self::SessionExpired => "auth_session_expired",
+            Self::FixedAccountMissing => "auth_fixed_account_missing",
+            Self::RateLimited => "auth_rate_limited",
             Self::Service => "auth_service",
         }
     }
@@ -71,6 +83,58 @@ impl AuthFailure {
             message: message.into(),
         }
     }
+}
+
+const MAX_RETRY_AFTER: Duration = Duration::from_secs(10);
+const SERVER_ERROR_RETRY: Duration = Duration::from_secs(1);
+
+async fn send_with_retry(
+    url: &str,
+    request: impl Fn() -> reqwest::RequestBuilder,
+) -> crate::CoreResult<(u16, Vec<u8>)> {
+    let response = request()
+        .send()
+        .await
+        .map_err(|source| crate::net::http_error(url, source))?;
+    let Some(wait) = retry_delay(&response) else {
+        return read_body(url, response).await;
+    };
+    tracing::warn!(
+        %url,
+        status = response.status().as_u16(),
+        wait_secs = wait.as_secs(),
+        "retrying a sign-in request once"
+    );
+    drop(response);
+    tokio::time::sleep(wait).await;
+    let response = request()
+        .send()
+        .await
+        .map_err(|source| crate::net::http_error(url, source))?;
+    read_body(url, response).await
+}
+
+fn retry_delay(response: &reqwest::Response) -> Option<Duration> {
+    let status = response.status();
+    if status.is_server_error() {
+        return Some(SERVER_ERROR_RETRY);
+    }
+    if status != reqwest::StatusCode::TOO_MANY_REQUESTS {
+        return None;
+    }
+    response
+        .headers()
+        .get(reqwest::header::RETRY_AFTER)
+        .and_then(|value| value.to_str().ok())
+        .and_then(|value| value.trim().parse::<u64>().ok())
+        .map(Duration::from_secs)
+        .filter(|wait| *wait <= MAX_RETRY_AFTER)
+}
+
+fn rate_limited(service: &str) -> crate::CoreError {
+    AuthFailure::RateLimited.error(format!(
+        "{service} answered with HTTP 429 (too many requests)"
+    ))
 }
 
 async fn read_body(url: &str, response: reqwest::Response) -> crate::CoreResult<(u16, Vec<u8>)> {

@@ -3,7 +3,7 @@ use std::sync::Arc;
 
 use crate::auth::microsoft::{Endpoints, LoginListener, MicrosoftAuth};
 use crate::auth::secrets::KeyringStore;
-use crate::auth::{Account, AccountStore};
+use crate::auth::{Account, AccountStore, AuthFailure};
 use crate::bridge::{BridgeEvent, BridgeHub, BridgeListener, companion_jar, java_path};
 use crate::curseforge::CurseForgeClient;
 use crate::discord::{GameLocation, GamePresence, Presence};
@@ -283,10 +283,13 @@ impl Services {
         crate::instances::check_jvm_args(&instance.java.extra_jvm_args)?;
         crate::instances::check_launch(&instance.launch)?;
         progress.set_stage(Stage::Authenticating);
-        let account = self
-            .accounts
-            .launch_account(instance.launch.account_id.as_deref().or(account_id))
-            .await?;
+        let account = match instance.launch.account_id.as_deref() {
+            Some(fixed) => self.accounts.get(fixed).await.map_err(|_| {
+                AuthFailure::FixedAccountMissing
+                    .error("the account chosen in the instance settings was removed")
+            })?,
+            None => self.accounts.launch_account(account_id).await?,
+        };
         let credentials = self.credentials(&account).await?;
         progress.check_cancelled()?;
         if let Err(err) = self.apply_sync(instance, progress).await {

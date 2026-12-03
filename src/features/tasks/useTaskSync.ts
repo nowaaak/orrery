@@ -7,6 +7,7 @@ import { friendlyMessage } from "@/api/errors";
 import { sendGameToast } from "@/api/launch";
 import { restartApp } from "@/api/settings";
 import type { TaskView } from "@/bindings/TaskView";
+import { requestRelogin } from "@/features/accounts/LoginRequiredDialog";
 import { useGameStore } from "@/features/launch/gameStore";
 import { getT } from "@/i18n";
 import { instancesKey } from "@/features/instances/useInstances";
@@ -58,7 +59,14 @@ export function useTaskSync() {
             if (task.status.type === "completed" || task.status.type === "cancelled") {
                 scheduleDismiss(task.id);
             }
-            if (task.status.type === "failed") {
+            if (
+                task.status.type === "failed" &&
+                task.kind === "launch_instance" &&
+                task.status.kind === "auth_session_expired" &&
+                task.instanceId
+            ) {
+                requestRelogin(task.instanceId);
+            } else if (task.status.type === "failed") {
                 toast.error(taskTitle(task), {
                     description: friendlyMessage(task.status.kind, task.status.message),
                 });
