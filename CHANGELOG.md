@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.5
 
 - Mojang has approved Orrery's app registration for Minecraft services, so signing in and starting the game work
 - When Minecraft services reject the sign-in, the message no longer says that Orrery is still waiting for its approval
