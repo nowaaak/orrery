@@ -5,7 +5,7 @@
 | M0        | Workspace, error handling, paths, storage, task system, CI                                         | Done                               |
 | M1        | Vanilla install and launch for releases and snapshots from 1.8, Java runtimes                      | Done                               |
 | M2        | Account switcher, local skins                                                                      | Done, no offline accounts          |
-| M3        | Microsoft login in the browser or with a code, keyring storage, automatic refresh                  | Done, needs Mojang approval        |
+| M3        | Microsoft login in the browser or with a code, keyring storage, automatic refresh                  | Done                               |
 | M4        | Fabric through the Fabric Meta API                                                                 | Done                               |
 | M5        | Instance management (create, edit, duplicate, delete, open folder, repair)                         | Done                               |
 | M6        | Modrinth search and per-instance installation with dependencies                                    | Done                               |
@@ -17,7 +17,7 @@
 | M12       | Instance groups, servers tab with ping, screenshots, data packs, shortcuts, drag and drop          | Done                               |
 | M13       | Discord Rich Presence                                                                              | Done, needs a Discord app id       |
 | M14       | OptiFine replacement pack, OptiFine resource pack detection, more smart packs                      | Done                               |
-| M15       | 3D skin viewer, skin library, skin upload and cape selection                                       | Done, upload needs Mojang approval |
+| M15       | 3D skin viewer, skin library, skin upload and cape selection                                       | Done                               |
 | M16       | Companion mod foundation with launcher bridge and server policy channel                            | Done                               |
 | M17       | In-game HUD editor, HUD modules and quality of life features                                       | Done                               |
 | M18       | Cosmetics without a backend                                                                        | Removed, not planned               |
@@ -71,7 +71,7 @@
 ## Open items
 
 - macOS and Linux have only been verified through CI builds, not by starting the game
-- Microsoft login has been tested on Windows against the real services up to Xbox Live and XSTS. The Minecraft login step stays blocked until Mojang approves the Azure app
+- Microsoft login has been tested on Windows against the real services up to Xbox Live and XSTS. Mojang approved the Azure app in December 2026, so the Minecraft login step still has to be tested against the real services
 - Import from the Modrinth App, CurseForge, ATLauncher, GDLauncher and the official launcher is only tested with fixtures built from their source code, not with real exports. Forge, NeoForge and Legacy Fabric instances from other launchers are only covered by these fixtures
 - Log sharing has only been tested against a mock of the mclo.gs API, no real upload yet
 - Feral GameMode, MangoHud and PRIME offload need a check on a Linux machine

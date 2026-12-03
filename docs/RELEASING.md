@@ -7,7 +7,7 @@
     - `TAURI_SIGNING_PRIVATE_KEY`: the content of the private updater key
     - `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`: its password (empty if none was set)
 
-The Azure application id for the Microsoft login is committed in `.cargo/config.toml`. It is public by design. The login only works after Mojang has approved the app.
+The Azure application id for the Microsoft login is committed in `.cargo/config.toml`. It is public by design. Mojang has approved it for Minecraft services.
 
 The updater public key is committed in `src-tauri/tauri.conf.json`. The matching private key was generated locally with `tauri signer generate`. Keep it outside the repository and keep a backup. Losing it means installed launchers can no longer verify updates.
 
