@@ -206,7 +206,7 @@ async fn apply_plan(
             game_versions: version.game_versions.clone(),
             loaders: version.loaders.clone(),
             pack: None,
-            pinned: previous.is_some_and(|p| p.pinned),
+            pinned: false,
         });
     }
 

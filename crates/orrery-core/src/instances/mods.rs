@@ -216,7 +216,9 @@ impl ModsDir {
     }
 
     pub async fn commit(&self, mut index: ModsFile, entries: &[InstalledMod]) -> CoreResult<()> {
+        let mut committed = Vec::with_capacity(entries.len());
         for entry in entries {
+            let mut entry = entry.clone();
             if let Some(position) = index
                 .mods
                 .iter()
@@ -228,9 +230,14 @@ impl ModsDir {
                 } else if !old.enabled {
                     self.delete_disabled_copy(&old).await?;
                 }
+                entry.pinned |= old.pinned;
+                if entry.pack.is_none() {
+                    entry.pack = old.pack;
+                }
             }
+            committed.push(entry);
         }
-        index.mods.extend(entries.iter().cloned());
+        index.mods.extend(committed);
         index.mods.sort_by_key(|m| m.title.to_lowercase());
         self.save(&index).await
     }
@@ -331,6 +338,40 @@ mod tests {
         )
         .unwrap();
         assert!(!old.pinned);
+    }
+
+    #[tokio::test]
+    async fn a_new_version_keeps_the_pin_and_the_pack() {
+        let dir = tempfile::tempdir().unwrap();
+        let mods = ModsDir::new(dir.path().to_path_buf(), &dir.path().join("minecraft"));
+        let mut old = installed("sodium-1.jar", ContentKind::Mod);
+        old.pinned = true;
+        old.pack = Some("sync:a".into());
+        mods.save(&ModsFile {
+            schema: 1,
+            mods: vec![old],
+        })
+        .await
+        .unwrap();
+
+        let index = mods.load().await.unwrap();
+        mods.commit(index, &[installed("sodium-2.jar", ContentKind::Mod)])
+            .await
+            .unwrap();
+        let stored = mods.load().await.unwrap().mods;
+        assert_eq!(stored.len(), 1);
+        assert_eq!(stored[0].file_name, "sodium-2.jar");
+        assert!(stored[0].pinned);
+        assert_eq!(stored[0].pack.as_deref(), Some("sync:a"));
+
+        let index = mods.load().await.unwrap();
+        let mut tagged = installed("sodium-3.jar", ContentKind::Mod);
+        tagged.pack = Some("performance".into());
+        mods.commit(index, &[tagged]).await.unwrap();
+        assert_eq!(
+            mods.load().await.unwrap().mods[0].pack.as_deref(),
+            Some("performance")
+        );
     }
 
     #[tokio::test]

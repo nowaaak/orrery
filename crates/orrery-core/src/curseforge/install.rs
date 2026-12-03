@@ -323,7 +323,7 @@ pub async fn install(
             game_versions: minecraft_versions(&item.file),
             loaders: target.recorded_loaders(&item.file),
             pack: None,
-            pinned: previous.is_some_and(|p| p.pinned),
+            pinned: false,
         });
     }
     mods.commit(index, &entries).await?;
