@@ -6,8 +6,6 @@ import type { JavaInstallation } from "@/bindings/JavaInstallation";
 import type { RunningGame } from "@/bindings/RunningGame";
 import { call } from "./invoke";
 
-export const installInstance = (id: string) => call<number>("install_instance", { id });
-
 export const repairInstance = (id: string) => call<number>("repair_instance", { id });
 
 export const launchInstance = (

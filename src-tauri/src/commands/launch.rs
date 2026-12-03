@@ -9,11 +9,6 @@ use crate::error::CommandResult;
 use crate::state::AppState;
 
 #[tauri::command]
-pub async fn install_instance(state: State<'_, AppState>, id: String) -> CommandResult<TaskId> {
-    Ok(state.spawn_install(&id, false).await?)
-}
-
-#[tauri::command]
 pub async fn repair_instance(state: State<'_, AppState>, id: String) -> CommandResult<TaskId> {
     Ok(state.spawn_install(&id, true).await?)
 }

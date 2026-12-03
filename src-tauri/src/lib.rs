@@ -133,7 +133,6 @@ pub fn run() {
             commands::instances::set_instance_pinned,
             commands::instances::set_instance_icon,
             commands::instances::get_instance_icon,
-            commands::launch::install_instance,
             commands::launch::repair_instance,
             commands::launch::launch_instance,
             commands::launch::kill_instance,
